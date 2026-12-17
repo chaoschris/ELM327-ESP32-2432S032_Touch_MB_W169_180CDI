@@ -45,27 +45,32 @@ struct GaugeTile {
   const char* unit;
   int decimals;
   float lastValue;
+  unsigned long lastPollMs; // Zeitpunkt der letzten Abfrage für Priorisierung
 };
 
 // 5 Spalten x 2 Zeilen = 10 Kacheln (je 60x112 Pixel auf 320x240)
 GaugeTile tiles[TILE_COUNT] = {
   // Reihe 1 (y = 5)
-  { 4,   5,   60, 112, SENS_RPM, "", "", 0, -999 },
-  { 67,  5,   60, 112, SENS_RPM, "", "", 0, -999 },
-  { 130, 5,   60, 112, SENS_RPM, "", "", 0, -999 },
-  { 193, 5,   60, 112, SENS_RPM, "", "", 0, -999 },
-  { 256, 5,   60, 112, SENS_RPM, "", "", 0, -999 },
+  { 4,   5,   60, 112, SENS_RPM, "", "", 0, -999, 0 },
+  { 67,  5,   60, 112, SENS_RPM, "", "", 0, -999, 0 },
+  { 130, 5,   60, 112, SENS_RPM, "", "", 0, -999, 0 },
+  { 193, 5,   60, 112, SENS_RPM, "", "", 0, -999, 0 },
+  { 256, 5,   60, 112, SENS_RPM, "", "", 0, -999, 0 },
   // Reihe 2 (y = 123)
-  { 4,   123, 60, 112, SENS_RPM, "", "", 0, -999 },
-  { 67,  123, 60, 112, SENS_RPM, "", "", 0, -999 },
-  { 130, 123, 60, 112, SENS_RPM, "", "", 0, -999 },
-  { 193, 123, 60, 112, SENS_RPM, "", "", 0, -999 },
-  { 256, 123, 60, 112, SENS_RPM, "", "", 0, -999 }
+  { 4,   123, 60, 112, SENS_RPM, "", "", 0, -999, 0 },
+  { 67,  123, 60, 112, SENS_RPM, "", "", 0, -999, 0 },
+  { 130, 123, 60, 112, SENS_RPM, "", "", 0, -999, 0 },
+  { 193, 123, 60, 112, SENS_RPM, "", "", 0, -999, 0 },
+  { 256, 123, 60, 112, SENS_RPM, "", "", 0, -999, 0 }
 };
 
 int activeTileIndex = 0;
 unsigned long lastTouchTime = 0;
 bool isDemoMode = (DEMO_MODE == 1);
+
+// Cache für gemeinsamen MAP-Sensor (verhindert doppelte CAN-Abfrage für Ladedruck & Ansaugdruck)
+float cachedMapKpa = 100.0;
+unsigned long lastMapPollMs = 0;
 
 // --- Variablen für den Verbindungs-Countdown ---
 volatile bool countdownActive = false;
@@ -89,15 +94,15 @@ void setRgbLed(bool r, bool g, bool b) {
 // --- Onboard RGB-LED anhand der Motordrehzahl schalten ---
 void updateRpmLed(float rpm) {
   if (rpm <= 0) {
-    setRgbLed(false, false, false); // Aus bei Motor-Stillstand / ungültigem Wert
+    setRgbLed(false, false, false);
   } else if (rpm <= RPM_LED_LOW_MAX) {
-    setRgbLed(true, true, false);   // Unter / bis 1350 RPM: Gelb (Rot + gedrosseltes Grün)
+    setRgbLed(true, true, false);
   } else if (rpm <= RPM_LED_OPT_MAX) {
-    setRgbLed(false, true, false);  // 1351 bis 2100 RPM: Grün
+    setRgbLed(false, true, false);
   } else if (rpm <= RPM_LED_MID_MAX) {
-    setRgbLed(true, true, false);   // 2101 bis 3000 RPM: Gelb (Rot + gedrosseltes Grün)
+    setRgbLed(true, true, false);
   } else {
-    setRgbLed(true, false, false);  // Über 3000 RPM: Rot
+    setRgbLed(true, false, false);
   }
 }
 
@@ -164,12 +169,13 @@ void showSplashLogo() {
 // --- Metadaten für eine einzelne Kachel aktualisieren ---
 void applySensorMetadata(int i) {
   tiles[i].lastValue = -999;
+  tiles[i].lastPollMs = 0;
   switch (tiles[i].sensor) {
     case SENS_RPM:         tiles[i].title = "DREHZ.";  tiles[i].unit = "U/min"; tiles[i].decimals = 0; break;
     case SENS_SPEED:       tiles[i].title = "TEMPO";   tiles[i].unit = "km/h";  tiles[i].decimals = 0; break;
     case SENS_COOLANT:     tiles[i].title = "WASSER";  tiles[i].unit = "Grad";  tiles[i].decimals = 0; break;
     case SENS_LOAD:        tiles[i].title = "LAST";    tiles[i].unit = "%";     tiles[i].decimals = 0; break;
-    case SENS_BOOST_BAR:   tiles[i].title = "BOOST";   tiles[i].unit = "bar";   tiles[i].decimals = 1; break;
+    case SENS_BOOST_BAR:   tiles[i].title = "LADEDR.";   tiles[i].unit = "bar";   tiles[i].decimals = 1; break;
     case SENS_MAP_KPA:     tiles[i].title = "ANSAUGDR.";  tiles[i].unit = "kPa";   tiles[i].decimals = 0; break;
     case SENS_INTAKE_TEMP: tiles[i].title = "LUFTTEMP";    tiles[i].unit = "Grad";  tiles[i].decimals = 0; break;
     case SENS_RAIL_BAR:    tiles[i].title = "RAILDR.";    tiles[i].unit = "bar";   tiles[i].decimals = 0; break;
@@ -199,7 +205,6 @@ void loadTileConfigs() {
     tiles[i].sensor = (SensorType)savedSensor;
   }
 
-  // Falls Duplikate oder ungültige Werte im Flash standen -> sauber auf die 10 Standardwerte zurücksetzen
   if (hasDuplicateOrInvalid) {
     for (int i = 0; i < TILE_COUNT; i++) {
       char key[10];
@@ -303,7 +308,7 @@ void updateDemoTile(int index) {
     case SENS_BOOST_BAR:   demoVal = 0.8;  color = WHITE; break;
     case SENS_MAP_KPA:     demoVal = 180;  color = WHITE; break;
     case SENS_INTAKE_TEMP: demoVal = 24;   color = WHITE; break;
-    case SENS_RAIL_BAR:    demoVal = 1120; color = WHITE; break;
+case SENS_RAIL_BAR:    demoVal = 1120; color = WHITE; break;
 case SENS_BATTERY:     demoVal = 14.1; color = GREEN; break;
 case SENS_MAF:         demoVal = 36.5; color = WHITE; break;
 default: break;
@@ -323,7 +328,6 @@ if (touchX >= tiles[i].x && touchX <= (tiles[i].x + tiles[i].w) &&
 touchY >= tiles[i].y && touchY <= (tiles[i].y + tiles[i].h)) {
 SensorType oldSensor = tiles[i].sensor;
 SensorType nextSensor = (SensorType)(((int)oldSensor + 1) % SENSOR_COUNT);
-// Prüfen, ob nextSensor bereits auf einer anderen Kachel liegt -> Plätze tauschen
 int swapIndex = -1;
 for (int j = 0; j < TILE_COUNT; j++) {
 if (j != i && tiles[j].sensor == nextSensor) {
@@ -350,10 +354,65 @@ break;
 }
 }
 }
+// --- Abfrageintervall je Sensor (träge Werte nur alle 3 Sekunden abfragen) ---
+unsigned long getPollIntervalMs(SensorType s) {
+switch (s) {
+case SENS_COOLANT:
+case SENS_INTAKE_TEMP:
+case SENS_BATTERY:
+return 3000; // Träge Werte alle 3 Sekunden
+case SENS_LOAD:
+case SENS_MAF:
+return 500;  // Mittlere Priorität
+default:
+return 0;    // Sofort (RPM, Speed, Boost/MAP, Rail)
+}
+}
 bool pollSensorForTile(int index) {
+unsigned long now = millis();
+unsigned long interval = getPollIntervalMs(tiles[index].sensor);
+// Wenn das Intervall noch nicht abgelaufen ist, Kachel sofort überspringen
+if (tiles[index].lastPollMs > 0 && (now - tiles[index].lastPollMs) < interval) {
+return true;
+}
 float raw = 0;
 float finalVal = 0;
 uint16_t color = WHITE;
+// MAP-Wert (PID 0x0B) gemeinsam für Ladedruck (bar) und Ansaugdruck (kPa) nutzen!
+if (tiles[index].sensor == SENS_BOOST_BAR || tiles[index].sensor == SENS_MAP_KPA) {
+if (now - lastMapPollMs < 120) {
+// Frischer MAP-Wert liegt bereits im Cache -> ohne neue CAN-Anfrage sofort anzeigen!
+if (tiles[index].sensor == SENS_BOOST_BAR) {
+finalVal = (cachedMapKpa - ATMOSPHERIC_KPA) / 100.0;
+if (finalVal < 0.0) finalVal = 0.0;
+color = (finalVal > WARN_BOOST_HIGH) ? CYAN : WHITE;
+} else {
+finalVal = cachedMapKpa;
+}
+tiles[index].lastPollMs = now;
+updateTile(index, finalVal, color);
+return true;
+}
+raw = myELM327.manifoldPressure();
+if (myELM327.nb_rx_state == ELM_SUCCESS) {
+cachedMapKpa = raw;
+lastMapPollMs = now;
+if (tiles[index].sensor == SENS_BOOST_BAR) {
+finalVal = (cachedMapKpa - ATMOSPHERIC_KPA) / 100.0;
+if (finalVal < 0.0) finalVal = 0.0;
+color = (finalVal > WARN_BOOST_HIGH) ? CYAN : WHITE;
+} else {
+finalVal = cachedMapKpa;
+}
+tiles[index].lastPollMs = now;
+updateTile(index, finalVal, color);
+return true;
+} else if (myELM327.nb_rx_state != ELM_GETTING_MSG) {
+tiles[index].lastPollMs = now;
+return true;
+}
+return false;
+}
 switch (tiles[index].sensor) {
 case SENS_RPM:
 raw = myELM327.rpm();
@@ -373,16 +432,6 @@ case SENS_LOAD:
 raw = myELM327.engineLoad();
 finalVal = raw;
 color = (finalVal > WARN_LOAD_MAX) ? YELLOW : WHITE;
-break;
-case SENS_BOOST_BAR:
-raw = myELM327.manifoldPressure();
-finalVal = (raw - ATMOSPHERIC_KPA) / 100.0;
-if (finalVal < 0.0) finalVal = 0.0;
-color = (finalVal > WARN_BOOST_HIGH) ? CYAN : WHITE;
-break;
-case SENS_MAP_KPA:
-raw = myELM327.manifoldPressure();
-finalVal = raw;
 break;
 case SENS_INTAKE_TEMP:
 raw = myELM327.intakeAirTemp();
@@ -406,34 +455,31 @@ default:
 return true;
 }
 if (myELM327.nb_rx_state == ELM_SUCCESS) {
+tiles[index].lastPollMs = now;
 updateTile(index, finalVal, color);
 if (tiles[index].sensor == SENS_RPM) {
 updateRpmLed(finalVal);
 }
 return true;
 } else if (myELM327.nb_rx_state != ELM_GETTING_MSG) {
+tiles[index].lastPollMs = now;
 return true;
 }
 return false;
 }
 void setup() {
 Serial.begin(115200);
-Serial.println("Starte W169 Dashboard (Duplikatschutz + Kachel-Tausch)...");
-// Onboard RGB-LED Pins initialisieren & ausschalten
+Serial.println("Starte W169 Dashboard (High-Speed Polling)...");
 pinMode(RGB_LED_R, OUTPUT);
 pinMode(RGB_LED_G, OUTPUT);
 pinMode(RGB_LED_B, OUTPUT);
 setRgbLed(false, false, false);
-// WICHTIG: GPIO 21 NICHT auf OUTPUT setzen, da dies TOUCH_INT ist!
 pinMode(TFT_BL, OUTPUT);
 digitalWrite(TFT_BL, HIGH);
 displaySPI.begin(TFT_SCK, TFT_MISO, TFT_MOSI);
-gfx->begin();
-// Kapazitiven GT911-Touchscreen vor dem Logo starten (für Reset-Erkennung beim Start)
+gfx->begin(40000000); // 40 MHz SPI-Takt für schnelles Display-Update
 bbct.init(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT);
-// Logo für 3 Sekunden anzeigen (mit Reset-Hinweis)
 showSplashLogo();
-// Gespeicherte Kachel-Belegung laden & automatisch auf Duplikate prüfen
 loadTileConfigs();
 gfx->setTextSize(2);
 gfx->setTextColor(WHITE);
@@ -519,6 +565,11 @@ isDemoMode = true;
 drawDashboardLayout();
 return;
 }
+// ELM327-Adapter auf schnelles Timing schalten (adaptives Timing + kurzes CAN-Timeout)
+myELM327.sendCommand("ATAT1");
+delay(50);
+myELM327.sendCommand("ATST0A");
+delay(50);
 drawDashboardLayout();
 }
 void loop() {
