@@ -1,5 +1,7 @@
 <div align="center">
 
+**🇩🇪 Deutsch** | [🇬🇧 English](README_EN.md)
+
 # 🚗 Mercedes W169 OBD2 Touch-Dashboard
 ### Echtzeit-Telemetrie auf dem ESP32-2432S032C (3,2" CYD Kapazitiv)
 
@@ -52,15 +54,15 @@ Das Dashboard unterstützt alle **10 verfügbaren W169-Messwerte**:
 
 | # | Sensor / Messwert | Einheit | Polling-Priorität |
 | :---: | :--- | :---: | :--- |
-| **1** | Motordrehzahl | `U/min` | ⚡ Hoch (Echtzeit) |
-| **2** | Geschwindigkeit | `km/h` | ⚡ Hoch (Echtzeit) |
-| **3** | Kühlmitteltemperatur / Wasser | `°C` | 🕒 Niedrig (alle 3 Sek.) |
+| **1** | Motordrehzahl | `U/min` | ⚡ High (Echtzeit) |
+| **2** | Geschwindigkeit | `km/h` | ⚡ High (Echtzeit) |
+| **3** | Kühlmitteltemperatur / Wasser | `°C` | 🕒 Low (alle 3 Sek.) |
 | **4** | Motorlast | `%` | Standard |
-| **5** | Relativer Ladedruck | `bar` | ⚡ Hoch (via MAP-Cache) |
-| **6** | Absoluter Ansaugdruck | `kPa` | ⚡ Hoch (via MAP-Cache) |
-| **7** | Ansauglufttemperatur | `°C` | 🕒 Niedrig (alle 3 Sek.) |
-| **8** | Common-Rail-Druck | `bar` | ⚡ Hoch (Echtzeit) |
-| **9** | Batteriespannung | `Volt` | 🕒 Niedrig (alle 3 Sek.) |
+| **5** | Relativer Ladedruck | `bar` | ⚡ High (via MAP-Cache) |
+| **6** | Absoluter Ansaugdruck | `kPa` | ⚡ High (via MAP-Cache) |
+| **7** | Ansauglufttemperatur | `°C` | 🕒 Low (alle 3 Sek.) |
+| **8** | Common-Rail-Druck | `bar` | ⚡ High (Echtzeit) |
+| **9** | Batteriespannung | `Volt` | 🕒 Low (alle 3 Sek.) |
 | **10** | Luftmassenmesser / MAF | `g/s` | Standard |
 
 ---
@@ -109,6 +111,7 @@ ELM327_-ESP32-2432S032C_Touch/
 ├── .gitignore
 ├── LICENSE
 ├── README.md
+├── README_EN.md
 └── w169_obd2_dashboard/
     ├── w169_obd2_dashboard.ino   # Hauptprogramm & UI-Logik
     ├── config.h                  # Bluetooth-, LED- & Demo-Konfiguration
