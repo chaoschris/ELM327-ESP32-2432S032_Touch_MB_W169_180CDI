@@ -18,8 +18,8 @@
 #define DARKGREY  0x7BEF
 #define LIGHTGREY 0xC618
 
-// --- Anzahl der Kacheln ---
-#define TILE_COUNT 12
+// --- Anzahl der Kacheln (exakt 10 verfügbare Werte) ---
+#define TILE_COUNT 10
 
 // --- Globale Objekte ---
 BluetoothSerial SerialBT;
@@ -47,23 +47,20 @@ struct GaugeTile {
   float lastValue;
 };
 
-// 4 Spalten x 3 Zeilen = 12 Kacheln (je 75x74 Pixel auf 320x240)
+// 5 Spalten x 2 Zeilen = 10 Kacheln (je 60x112 Pixel auf 320x240)
 GaugeTile tiles[TILE_COUNT] = {
-  // Reihe 1 (y = 4)
-  { 4,   4,   75, 74, SENS_RPM, "", "", 0, -999 },
-  { 83,  4,   75, 74, SENS_RPM, "", "", 0, -999 },
-  { 162, 4,   75, 74, SENS_RPM, "", "", 0, -999 },
-  { 241, 4,   75, 74, SENS_RPM, "", "", 0, -999 },
-  // Reihe 2 (y = 83)
-  { 4,   83,  75, 74, SENS_RPM, "", "", 0, -999 },
-  { 83,  83,  75, 74, SENS_RPM, "", "", 0, -999 },
-  { 162, 83,  75, 74, SENS_RPM, "", "", 0, -999 },
-  { 241, 83,  75, 74, SENS_RPM, "", "", 0, -999 },
-  // Reihe 3 (y = 162)
-  { 4,   162, 75, 74, SENS_RPM, "", "", 0, -999 },
-  { 83,  162, 75, 74, SENS_RPM, "", "", 0, -999 },
-  { 162, 162, 75, 74, SENS_RPM, "", "", 0, -999 },
-  { 241, 162, 75, 74, SENS_RPM, "", "", 0, -999 }
+  // Reihe 1 (y = 5)
+  { 4,   5,   60, 112, SENS_RPM, "", "", 0, -999 },
+  { 67,  5,   60, 112, SENS_RPM, "", "", 0, -999 },
+  { 130, 5,   60, 112, SENS_RPM, "", "", 0, -999 },
+  { 193, 5,   60, 112, SENS_RPM, "", "", 0, -999 },
+  { 256, 5,   60, 112, SENS_RPM, "", "", 0, -999 },
+  // Reihe 2 (y = 123)
+  { 4,   123, 60, 112, SENS_RPM, "", "", 0, -999 },
+  { 67,  123, 60, 112, SENS_RPM, "", "", 0, -999 },
+  { 130, 123, 60, 112, SENS_RPM, "", "", 0, -999 },
+  { 193, 123, 60, 112, SENS_RPM, "", "", 0, -999 },
+  { 256, 123, 60, 112, SENS_RPM, "", "", 0, -999 }
 };
 
 int activeTileIndex = 0;
@@ -117,25 +114,23 @@ void showSplashLogo() {
 void applySensorMetadata(int i) {
   tiles[i].lastValue = -999;
   switch (tiles[i].sensor) {
-    case SENS_RPM:         tiles[i].title = "DREHZ.";  tiles[i].unit = "U/min"; tiles[i].decimals = 0; break;
+    case SENS_RPM:         tiles[i].title = "DREHZAHL";  tiles[i].unit = "U/min"; tiles[i].decimals = 0; break;
     case SENS_SPEED:       tiles[i].title = "TEMPO";   tiles[i].unit = "km/h";  tiles[i].decimals = 0; break;
     case SENS_COOLANT:     tiles[i].title = "WASSER";  tiles[i].unit = "Grad";  tiles[i].decimals = 0; break;
     case SENS_LOAD:        tiles[i].title = "LAST";    tiles[i].unit = "%";     tiles[i].decimals = 0; break;
-    case SENS_BOOST_BAR:   tiles[i].title = "LADE.";   tiles[i].unit = "bar";   tiles[i].decimals = 1; break;
+    case SENS_BOOST_BAR:   tiles[i].title = "LADEDRUCK";   tiles[i].unit = "bar";   tiles[i].decimals = 1; break;
     case SENS_MAP_KPA:     tiles[i].title = "ANSAUG";  tiles[i].unit = "kPa";   tiles[i].decimals = 0; break;
     case SENS_INTAKE_TEMP: tiles[i].title = "LUFT";    tiles[i].unit = "Grad";  tiles[i].decimals = 0; break;
     case SENS_RAIL_BAR:    tiles[i].title = "RAIL";    tiles[i].unit = "bar";   tiles[i].decimals = 0; break;
-    case SENS_BATTERY:     tiles[i].title = "BATT.";   tiles[i].unit = "Volt";  tiles[i].decimals = 1; break;
+    case SENS_BATTERY:     tiles[i].title = "BATTERIE";   tiles[i].unit = "Volt";  tiles[i].decimals = 1; break;
     case SENS_MAF:         tiles[i].title = "MAF";     tiles[i].unit = "g/s";   tiles[i].decimals = 1; break;
-    case SENS_OIL_TEMP:    tiles[i].title = "OEL";     tiles[i].unit = "Grad";  tiles[i].decimals = 0; break;
-    case SENS_THROTTLE:    tiles[i].title = "DROSS.";  tiles[i].unit = "%";     tiles[i].decimals = 0; break;
     default: break;
   }
 }
 
 // --- Gespeicherte Kachel-Belegung aus dem Flash laden ---
 void loadTileConfigs() {
-  prefs.begin("w169_obd", true);
+  prefs.begin("w169_obd10", true);
   for (int i = 0; i < TILE_COUNT; i++) {
     char key[10];
     sprintf(key, "tile_%d", i);
@@ -151,7 +146,7 @@ void loadTileConfigs() {
 
 // --- Neue Sensorwahl einer Kachel dauerhaft speichern ---
 void saveTileSensor(int index, SensorType sensor) {
-  prefs.begin("w169_obd", false);
+  prefs.begin("w169_obd10", false);
   char key[10];
   sprintf(key, "tile_%d", index);
   prefs.putInt(key, (int)sensor);
@@ -162,18 +157,18 @@ void saveTileSensor(int index, SensorType sensor) {
 void drawSingleTileFrame(int i) {
   gfx->fillRect(tiles[i].x, tiles[i].y, tiles[i].w, tiles[i].h, BLACK);
   gfx->drawRoundRect(tiles[i].x, tiles[i].y, tiles[i].w, tiles[i].h, 5, DARKGREY);
-  gfx->drawFastHLine(tiles[i].x, tiles[i].y + 16, tiles[i].w, DARKGREY);
+  gfx->drawFastHLine(tiles[i].x, tiles[i].y + 20, tiles[i].w, DARKGREY);
 
   gfx->setTextSize(1);
   gfx->setTextColor(CYAN);
-  gfx->setCursor(tiles[i].x + 5, tiles[i].y + 5);
+  gfx->setCursor(tiles[i].x + 5, tiles[i].y + 6);
   gfx->print(tiles[i].title);
 
   gfx->setTextColor(LIGHTGREY);
-  gfx->setCursor(tiles[i].x + 5, tiles[i].y + tiles[i].h - 12);
+  gfx->setCursor(tiles[i].x + 5, tiles[i].y + tiles[i].h - 14);
   gfx->print(tiles[i].unit);
 
-  gfx->setCursor(tiles[i].x + 7, tiles[i].y + 28);
+  gfx->setCursor(tiles[i].x + 12, tiles[i].y + 44);
   gfx->setTextSize(2);
   gfx->setTextColor(DARKGREY);
   gfx->print("---");
@@ -192,22 +187,33 @@ void updateTile(int index, float val, uint16_t color) {
 
   tiles[index].lastValue = val;
 
-  int boxX = tiles[index].x + 3;
-  int boxY = tiles[index].y + 21;
-  int boxW = tiles[index].w - 6;
-  int boxH = 34;
+  int boxX = tiles[index].x + 2;
+  int boxY = tiles[index].y + 32;
+  int boxW = tiles[index].w - 4;
+  int boxH = 45;
 
   gfx->fillRect(boxX, boxY, boxW, boxH, BLACK);
 
-  gfx->setCursor(boxX + 4, boxY + 7);
-  gfx->setTextSize(2);
-  gfx->setTextColor(color);
-
+  char valStr[12];
   if (tiles[index].decimals == 0) {
-    gfx->print((int)val);
+    sprintf(valStr, "%d", (int)val);
   } else {
-    gfx->print(val, tiles[index].decimals);
+    dtostrf(val, 1, tiles[index].decimals, valStr);
   }
+
+  int len = strlen(valStr);
+  // Ab 4 Zeichen schmale Breite (1) bei voller Höhe (2) nutzen, damit es in die 60px-Kachel passt
+  uint8_t sizeX = (len >= 4) ? 1 : 2;
+  uint8_t sizeY = 2;
+
+  int textW = len * 6 * sizeX;
+  int cursorX = tiles[index].x + (tiles[index].w - textW) / 2;
+  int cursorY = boxY + 12;
+
+  gfx->setTextSize(sizeX, sizeY);
+  gfx->setTextColor(color);
+  gfx->setCursor(cursorX, cursorY);
+  gfx->print(valStr);
 }
 
 // --- Kapazitiven GT911-Touchscreen abfragen und Kachel umschalten ---
@@ -295,15 +301,6 @@ bool pollSensorForTile(int index) {
       raw = myELM327.mafRate();
       finalVal = raw;
       break;
-    case SENS_OIL_TEMP:
-      raw = myELM327.oilTemp();
-      finalVal = raw;
-      color = (finalVal > WARN_OIL_MAX) ? RED : ORANGE;
-      break;
-    case SENS_THROTTLE:
-      raw = myELM327.throttle();
-      finalVal = raw;
-      break;
     default:
       return true;
   }
@@ -319,8 +316,9 @@ bool pollSensorForTile(int index) {
 
 void setup() {
   Serial.begin(115200);
-Serial.println("Starte W169 Dashboard (12-Tile Layout + Logo)...");
-// WICHTIG: GPIO 21 NICHT auf OUTPUT setzen, da dies TOUCH_INT ist!
+  Serial.println("Starte W169 Dashboard (10 verfügbare Werte)...");
+
+  // WICHTIG: GPIO 21 NICHT auf OUTPUT setzen, da dies TOUCH_INT ist!
 pinMode(TFT_BL, OUTPUT);
 digitalWrite(TFT_BL, HIGH);
 loadTileConfigs();
@@ -403,7 +401,7 @@ handleTouch();
 static unsigned long lastDemoUpdate = 0;
 if (millis() - lastDemoUpdate > 300) {
 lastDemoUpdate = millis();
-updateTile(activeTileIndex, 123.4, GREEN);
+updateTile(activeTileIndex, 1450, GREEN);
 activeTileIndex = (activeTileIndex + 1) % TILE_COUNT;
 }
 #else
