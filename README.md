@@ -6,12 +6,18 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 
 ## Funktionen
 * **10 frei belegbare Sensor-Kacheln** im 5×2-Raster (320×240 Pixel Querformat) – exakt abgestimmt auf die am W169 180 CDI verfügbaren Standard-OBD2-Messwerte
+* **Duplikatschutz & automatischer Kachel-Tausch:** Beim Antippen einer Kachel wechselt sie zum nächsten Sensor; liegt dieser bereits auf einer anderen Kachel, tauschen beide automatisch ihre Plätze. Beim Start prüft der ESP32 zudem den Flash-Speicher auf Duplikate
 * **Einheitliche, zentrierte Darstellung:** Alle Messwerte (1- bis 4-stellig) werden in einheitlicher Schriftgröße (`1×2`) zentriert dargestellt
-* **Kapazitive Touch-Umschaltung:** Durch Antippen einer Kachel wird direkt zum nächsten Sensor gewechselt
+* **Onboard-RGB-LED als Drehzahl-/Schaltblitz-Anzeige:**
+  * `≤ 1350 U/min`: **Gelb** (niedrige Drehzahl)
+  * `1351 – 2100 U/min`: **Grün** (optimaler Diesel-Drehzahlbereich)
+  * `2101 – 3000 U/min`: **Gelb** (erhöhte Drehzahl)
+  * `> 3000 U/min`: **Rot** (Schaltempfehlung)
+  * Gesamthelligkeit (`RGB_LED_BRIGHTNESS`) und Grün-Anteil beim Gelbton (`RGB_YELLOW_GREEN_RATIO`) sind direkt in der `config.h` per PWM einstellbar
 * **Dauerhafte Speicherung & Touch-Reset:** Die gewählte Kachel-Belegung bleibt dank ESP32 `Preferences` (NVS) erhalten; durch Antippen des Bildschirms während des Start-Logos werden die Werkseinstellungen wiederhergestellt
 * **Start-Logo (`oelprinz.org`):** 3-sekündiger Splashscreen beim Einschalten inklusive Hinweis zur Reset-Funktion (`logo.h`)
-* **Schneller Verbindungsaufbau & Auto-Demo-Modus:** 3-Sekunden-Bluetooth-Gerätescan mit Live-Sekundenzähler; wird kein ELM327-Adapter oder Steuergerät gefunden, wechselt das Dashboard automatisch in den Demo-Modus mit realistischen Beispielwerten
-* **Farbliche Warnstufen:** Automatische Hervorhebung bei kritischen Werten (Drehzahl, Kühlmittel, Motorlast, Ladedruck, Raildruck, Batteriespannung)
+* **Verbindungs-Countdown & Auto-Demo-Modus:** Bluetooth-Verbindungsaufbau mit Live-Sekundenzähler; wird kein ELM327-Adapter oder Steuergerät gefunden, wechselt das Dashboard automatisch in den Demo-Modus mit realistischen Beispielwerten
+* **Farbliche Warnstufen:** Automatische Hervorhebung auf dem Display bei kritischen Werten (Drehzahl, Kühlmittel, Motorlast, Ladedruck, Raildruck, Batteriespannung)
 
 ## Unterstützte Sensoren (10 verfügbare W169-Werte)
 1. Motordrehzahl (`U/min`)
@@ -48,9 +54,9 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 | | `SCL` | `GPIO 32` | I2C Takt |
 | | `RST` | `GPIO 25` | Touch Reset |
 | | `INT` | `GPIO 21` | **Wichtig:** Nicht als Output schalten! |
-| **Onboard-Peripherie** | RGB-LED Rot | `GPIO 4` | Low-aktiv |
-| | RGB-LED Grün | `GPIO 16` | Low-aktiv |
-| | RGB-LED Blau | `GPIO 17` | Low-aktiv |
+| **Onboard-Peripherie** | RGB-LED Rot | `GPIO 4` | Low-aktiv (PWM) |
+| | RGB-LED Grün | `GPIO 16` | Low-aktiv (PWM) |
+| | RGB-LED Blau | `GPIO 17` | Low-aktiv (PWM) |
 | | LDR (Lichtsensor) | `GPIO 34` | Analog-Eingang (Input-only) |
 | | Lautsprecher / Amp | `GPIO 26` | DAC-Ausgang |
 | | SD-Karte (`CS`) | `GPIO 5` | VSPI (`MOSI=23, MISO=19, SCK=18`) |
@@ -83,5 +89,5 @@ ELM327_-ESP32-2432S032C_Touch/
 ## Installation & Einrichtung
 1. Repository klonen oder herunterladen.
 2. `w169_obd2_dashboard/w169_obd2_dashboard.ino` in der Arduino IDE öffnen (die Dateien `config.h` und `logo.h` müssen im selben Ordner liegen).
-3. In der `config.h` bei Bedarf `ELM_BT_NAME` und `ELM_BT_PIN` an deinen OBD2-Adapter anpassen (mit `DEMO_MODE 0` sucht das Display zuerst nach dem Adapter und wechselt bei Timeout automatisch in den Demo-Modus).
+3. In der `config.h` bei Bedarf `ELM_BT_NAME`, `ELM_BT_PIN` sowie `RGB_LED_BRIGHTNESS` und `RGB_YELLOW_GREEN_RATIO` anpassen (mit `DEMO_MODE 0` sucht das Display zuerst nach dem Adapter und wechselt bei Timeout automatisch in den Demo-Modus).
 4. Oben genannte Board-Einstellungen wählen und Sketch auf den ESP32 flashen.
