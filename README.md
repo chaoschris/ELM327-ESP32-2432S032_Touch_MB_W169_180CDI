@@ -26,17 +26,53 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 11. Motoröltemperatur (`°C`)
 12. Drosselklappenstellung (`%`)
 
-## Hardware-Pinout (`ESP32-2432S032C`)
-* **Display (ST7789, HSPI):** `MOSI = 13`, `MISO = 12`, `SCK = 14`, `CS = 15`, `DC = 2`, `BL = 27`
-* **Touchscreen (GT911, I2C):** `SDA = 33`, `SCL = 32`, `RST = 25`, `INT = 21`
+## Hardware-Spezifikationen (`ESP32-2432S032C`)
+* **Mikrocontroller:** ESP32-D0WDQ6 (ESP-WROOM-32 Modul, Dual-Core Xtensa® 32-Bit LX6 @ 240 MHz)
+* **Speicher:** 4 MB SPI Flash, 520 KB SRAM (kein PSRAM)
+* **Funk:** Wi-Fi 802.11 b/g/n & Bluetooth v4.2 BR/EDR (Classic für ELM327) + BLE
+* **Display:** 3,2 Zoll TFT IPS, Auflösung 240×320 Pixel (im Code auf 320×240 Querformat rotiert), Treiber-IC **ST7789** (4-Draht-SPI)
+* **Touchscreen:** Kapazitives Glaspanel, Controller-IC **GT911** (I2C)
+* **USB-UART-Wandler:** CH340C / CH340K (Micro-USB / USB-C je nach Revision)
+* **Stromversorgung:** 5 V über USB oder 4-Pin JST-1.25mm Buchse (`P1`)
+
+### Vollständiges GPIO-Pinout des Boards
+
+| Komponente | Funktion | ESP32 GPIO | Hinweis |
+| :--- | :--- | :--- | :--- |
+| **Display (ST7789)** | `MOSI` (SDI) | `GPIO 13` | HSPI |
+| | `MISO` (SDO) | `GPIO 12` | HSPI |
+| | `SCK` (CLK) | `GPIO 14` | HSPI |
+| | `CS` | `GPIO 15` | Chip Select |
+| | `DC` (RS) | `GPIO 2` | Data/Command |
+| | `BL` (Backlight) | `GPIO 27` | **Wichtig:** Nicht GPIO 21 wie beim 2,8"! |
+| **Touch (GT911)** | `SDA` | `GPIO 33` | I2C Daten |
+| | `SCL` | `GPIO 32` | I2C Takt |
+| | `RST` | `GPIO 25` | Touch Reset |
+| | `INT` | `GPIO 21` | **Wichtig:** Nicht als Output schalten! |
+| **Onboard-Peripherie** | RGB-LED Rot | `GPIO 4` | Low-aktiv |
+| | RGB-LED Grün | `GPIO 16` | Low-aktiv |
+| | RGB-LED Blau | `GPIO 17` | Low-aktiv |
+| | LDR (Lichtsensor) | `GPIO 34` | Analog-Eingang (Input-only) |
+| | Lautsprecher / Amp | `GPIO 26` | DAC-Ausgang |
+| | SD-Karte (`CS`) | `GPIO 5` | VSPI (`MOSI=23, MISO=19, SCK=18`) |
 
 ## Benötigte Arduino-Bibliotheken
-* **GFX Library for Arduino** (`Arduino_GFX_Library`)
-* **bb_captouch** (Larry Bank)
-* **ELMduino** (PowerBroker2)
+* **GFX Library for Arduino** (`Arduino_GFX_Library` von Moon On Our Nation)
+* **bb_captouch** (von Larry Bank)
+* **ELMduino** (von PowerBroker2)
+
+## Arduino IDE Board-Einstellungen
+* **Board:** `ESP32 Dev Module`
+* **Upload Speed:** `921600` (bei Verbindungsproblemen `115200`)
+* **CPU Frequency:** `240MHz (WiFi/BT)`
+* **Flash Frequency:** `80MHz`
+* **Flash Mode:** `DIO`
+* **Flash Size:** `4MB (32Mb)`
+* **Partition Scheme:** `Huge APP (3MB No OTA/1MB SPIFFS)` *(empfohlen wegen BluetoothSerial + Grafik-Bitmap)*
+* **PSRAM:** `Disabled`
 
 ## Installation & Einrichtung
 1. Repository klonen oder herunterladen.
-2. `w169_obd2_dashboard/w169_obd2_dashboard.ino` in der Arduino IDE öffnen.
-3. In der `config.h` bei Bedarf `ELM_BT_NAME` und `ELM_BT_PIN` anpassen sowie für den Fahrzeugeinsatz `DEMO_MODE 0` prüfen.
-4. Als Board **ESP32 Dev Module** auswählen und flashen.
+2. `w169_obd2_dashboard/w169_obd2_dashboard.ino` in der Arduino IDE öffnen (die Dateien `config.h` und `logo.h` müssen im selben Ordner liegen).
+3. In der `config.h` bei Bedarf `ELM_BT_NAME` und `ELM_BT_PIN` an deinen OBD2-Adapter anpassen und sicherstellen, dass `DEMO_MODE 0` gesetzt ist.
+4. Oben genannte Board-Einstellungen wählen und Sketch auf den ESP32 flashen.
