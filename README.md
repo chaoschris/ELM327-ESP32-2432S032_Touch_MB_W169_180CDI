@@ -6,11 +6,11 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 
 ## Funktionen
 * **10 frei belegbare Sensor-Kacheln** im 5×2-Raster (320×240 Pixel Querformat) – exakt abgestimmt auf die am W169 180 CDI verfügbaren Standard-OBD2-Messwerte
-* **Automatische Zahlenskalierung & Zentrierung:** 1- bis 3-stellige Werte werden in voller Größe (`2×2`) und 4-stellige Werte (z. B. Drehzahl oder Raildruck) schmaler (`1×2`) zentriert dargestellt
+* **Einheitliche, zentrierte Darstellung:** Alle Messwerte (1- bis 4-stellig) werden in einheitlicher Schriftgröße (`1×2`) zentriert dargestellt
 * **Kapazitive Touch-Umschaltung:** Durch Antippen einer Kachel wird direkt zum nächsten Sensor gewechselt
-* **Dauerhafte Speicherung:** Die gewählte Belegung bleibt dank ESP32 `Preferences` (NVS) auch nach dem Ausschalten erhalten
-* **Start-Logo (`oelprinz.org`):** 3-sekündiger Splashscreen beim Einschalten (`logo.h`)
-* **Verbindungs-Countdown:** Mehrstufiger Bluetooth-Verbindungsaufbau mit Live-Sekundenzähler und integriertem Schreibtisch-Demo-Modus (`DEMO_MODE`)
+* **Dauerhafte Speicherung & Touch-Reset:** Die gewählte Kachel-Belegung bleibt dank ESP32 `Preferences` (NVS) erhalten; durch Antippen des Bildschirms während des Start-Logos werden die Werkseinstellungen wiederhergestellt
+* **Start-Logo (`oelprinz.org`):** 3-sekündiger Splashscreen beim Einschalten inklusive Hinweis zur Reset-Funktion (`logo.h`)
+* **Schneller Verbindungsaufbau & Auto-Demo-Modus:** 3-Sekunden-Bluetooth-Gerätescan mit Live-Sekundenzähler; wird kein ELM327-Adapter oder Steuergerät gefunden, wechselt das Dashboard automatisch in den Demo-Modus mit realistischen Beispielwerten
 * **Farbliche Warnstufen:** Automatische Hervorhebung bei kritischen Werten (Drehzahl, Kühlmittel, Motorlast, Ladedruck, Raildruck, Batteriespannung)
 
 ## Unterstützte Sensoren (10 verfügbare W169-Werte)
@@ -83,5 +83,5 @@ ELM327_-ESP32-2432S032C_Touch/
 ## Installation & Einrichtung
 1. Repository klonen oder herunterladen.
 2. `w169_obd2_dashboard/w169_obd2_dashboard.ino` in der Arduino IDE öffnen (die Dateien `config.h` und `logo.h` müssen im selben Ordner liegen).
-3. In der `config.h` bei Bedarf `ELM_BT_NAME` und `ELM_BT_PIN` an deinen OBD2-Adapter anpassen und sicherstellen, dass für den Fahrzeugeinsatz `DEMO_MODE 0` gesetzt ist.
+3. In der `config.h` bei Bedarf `ELM_BT_NAME` und `ELM_BT_PIN` an deinen OBD2-Adapter anpassen (mit `DEMO_MODE 0` sucht das Display zuerst nach dem Adapter und wechselt bei Timeout automatisch in den Demo-Modus).
 4. Oben genannte Board-Einstellungen wählen und Sketch auf den ESP32 flashen.
