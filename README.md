@@ -6,6 +6,10 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 
 ## Funktionen
 * **10 frei belegbare Sensor-Kacheln** im 5×2-Raster (320×240 Pixel Querformat) – exakt abgestimmt auf die am W169 180 CDI verfügbaren Standard-OBD2-Messwerte
+* **High-Speed-Polling & MAP-Caching:**
+  * Priorisierte Abfrage: Dynamische Werte (Drehzahl, Geschwindigkeit, Ladedruck, Ansaugdruck, Raildruck) werden permanent mit maximaler Rate abgefragt; träge Werte (Kühlmittel, Ansaugluft, Batteriespannung) nur alle 3 Sekunden
+  * Gemeinsame Nutzung des Ansaugdruck-PIDs (`0x0B`) für Ladedruck (`bar`) und Ansaugdruck (`kPa`) ohne doppelte CAN-Abfrage
+  * ELM327-Timing-Optimierung (`ATAT1` / `ATST0A`) und **40 MHz SPI-Takt** für flüssige Display-Updates
 * **Duplikatschutz & automatischer Kachel-Tausch:** Beim Antippen einer Kachel wechselt sie zum nächsten Sensor; liegt dieser bereits auf einer anderen Kachel, tauschen beide automatisch ihre Plätze. Beim Start prüft der ESP32 zudem den Flash-Speicher auf Duplikate
 * **Einheitliche, zentrierte Darstellung:** Alle Messwerte (1- bis 4-stellig) werden in einheitlicher Schriftgröße (`1×2`) zentriert dargestellt
 * **Onboard-RGB-LED als Drehzahl-/Schaltblitz-Anzeige:**
@@ -35,7 +39,7 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 * **Mikrocontroller:** ESP32-D0WDQ6 (ESP-WROOM-32 Modul, Dual-Core Xtensa® 32-Bit LX6 @ 240 MHz)
 * **Speicher:** 4 MB SPI Flash, 520 KB SRAM (kein PSRAM)
 * **Funk:** Wi-Fi 802.11 b/g/n & Bluetooth v4.2 BR/EDR (Classic für ELM327) + BLE
-* **Display:** 3,2 Zoll TFT IPS, Auflösung 240×320 Pixel (im Code auf 320×240 Querformat rotiert), Treiber-IC **ST7789** (4-Draht-SPI)
+* **Display:** 3,2 Zoll TFT IPS, Auflösung 240×320 Pixel (im Code auf 320×240 Querformat rotiert), Treiber-IC **ST7789** (4-Draht-SPI @ 40 MHz)
 * **Touchscreen:** Kapazitives Glaspanel, Controller-IC **GT911** (I2C)
 * **USB-UART-Wandler:** CH340C / CH340K (Micro-USB / USB-C je nach Revision)
 * **Stromversorgung:** 5 V über USB oder 4-Pin JST-1.25mm Buchse (`P1`)
@@ -64,6 +68,8 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 ## Projektstruktur
 ```text
 ELM327_-ESP32-2432S032C_Touch/
+├── .gitignore
+├── LICENSE
 ├── README.md
 └── w169_obd2_dashboard/
     ├── w169_obd2_dashboard.ino
@@ -91,3 +97,6 @@ ELM327_-ESP32-2432S032C_Touch/
 2. `w169_obd2_dashboard/w169_obd2_dashboard.ino` in der Arduino IDE öffnen (die Dateien `config.h` und `logo.h` müssen im selben Ordner liegen).
 3. In der `config.h` bei Bedarf `ELM_BT_NAME`, `ELM_BT_PIN` sowie `RGB_LED_BRIGHTNESS` und `RGB_YELLOW_GREEN_RATIO` anpassen (mit `DEMO_MODE 0` sucht das Display zuerst nach dem Adapter und wechselt bei Timeout automatisch in den Demo-Modus).
 4. Oben genannte Board-Einstellungen wählen und Sketch auf den ESP32 flashen.
+
+## Lizenz
+Dieses Projekt steht unter der **MIT-Lizenz** – Details siehe [LICENSE](LICENSE).
