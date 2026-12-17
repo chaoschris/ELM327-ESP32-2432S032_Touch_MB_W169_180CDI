@@ -1,21 +1,22 @@
 # Mercedes W169 OBD2 Touch-Dashboard (ESP32-2432S032C / 3,2" CYD Kapazitiv)
 
-Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zoll Cheap Yellow Display mit ST7789 IPS-Panel und kapazitivem GT911-Touchscreen) für die **Mercedes-Benz A-Klasse (W169, z. B. 180 CDI)** über einen Bluetooth-ELM327-Adapter.
+Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zoll Cheap Yellow Display mit ST7789 IPS-Panel und kapazitivem GT911-Touchscreen) für die **Mercedes-Benz A-Klasse (W169, z. B. 180 CDI / OM640)** über einen Bluetooth-ELM327-Adapter.
 
 > **Hinweis:** Dies ist die kapazitive 3,2"-Variante (`ESP32-2432S032C`, `ST7789`, `GT911`-Touch). Die resistive 2,8"-Version (`ESP32-2432S028R`, `ILI9341`, `XPT2046`) findest du im Schwester-Repository `ELM327_-ESP32-2432S028R_Touch`.
 
 ## Funktionen
-* **12 frei belegbare Sensor-Kacheln** im 4×3-Raster (320×240 Pixel Querformat)
+* **10 frei belegbare Sensor-Kacheln** im 5×2-Raster (320×240 Pixel Querformat) – exakt abgestimmt auf die am W169 180 CDI verfügbaren Standard-OBD2-Messwerte
+* **Automatische Zahlenskalierung & Zentrierung:** 1- bis 3-stellige Werte werden in voller Größe (`2×2`) und 4-stellige Werte (z. B. Drehzahl oder Raildruck) schmaler (`1×2`) zentriert dargestellt
 * **Kapazitive Touch-Umschaltung:** Durch Antippen einer Kachel wird direkt zum nächsten Sensor gewechselt
 * **Dauerhafte Speicherung:** Die gewählte Belegung bleibt dank ESP32 `Preferences` (NVS) auch nach dem Ausschalten erhalten
-* **Start-Logo (`oelprinz.org`):** 3-sekündiger Splashscreen beim Einschalten
+* **Start-Logo (`oelprinz.org`):** 3-sekündiger Splashscreen beim Einschalten (`logo.h`)
 * **Verbindungs-Countdown:** Mehrstufiger Bluetooth-Verbindungsaufbau mit Live-Sekundenzähler und integriertem Schreibtisch-Demo-Modus (`DEMO_MODE`)
-* **Farbliche Warnstufen:** Automatische Hervorhebung bei kritischen Werten (Drehzahl, Kühlmittel, Öltemperatur, Ladedruck, Raildruck, Batteriespannung)
+* **Farbliche Warnstufen:** Automatische Hervorhebung bei kritischen Werten (Drehzahl, Kühlmittel, Motorlast, Ladedruck, Raildruck, Batteriespannung)
 
-## Unterstützte Sensoren (12 Stück)
+## Unterstützte Sensoren (10 verfügbare W169-Werte)
 1. Motordrehzahl (`U/min`)
 2. Geschwindigkeit (`km/h`)
-3. Kühlmitteltemperatur (`°C`)
+3. Kühlmitteltemperatur / Wasser (`°C`)
 4. Motorlast (`%`)
 5. Relativer Ladedruck (`bar`)
 6. Absoluter Ansaugdruck (`kPa`)
@@ -23,8 +24,6 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 8. Common-Rail-Druck (`bar`)
 9. Batteriespannung (`Volt`)
 10. Luftmassenmesser / MAF (`g/s`)
-11. Motoröltemperatur (`°C`)
-12. Drosselklappenstellung (`%`)
 
 ## Hardware-Spezifikationen (`ESP32-2432S032C`)
 * **Mikrocontroller:** ESP32-D0WDQ6 (ESP-WROOM-32 Modul, Dual-Core Xtensa® 32-Bit LX6 @ 240 MHz)
@@ -56,6 +55,16 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 | | Lautsprecher / Amp | `GPIO 26` | DAC-Ausgang |
 | | SD-Karte (`CS`) | `GPIO 5` | VSPI (`MOSI=23, MISO=19, SCK=18`) |
 
+## Projektstruktur
+```text
+ELM327_-ESP32-2432S032C_Touch/
+├── README.md
+└── w169_obd2_dashboard/
+    ├── w169_obd2_dashboard.ino
+    ├── config.h
+    └── logo.h
+```
+
 ## Benötigte Arduino-Bibliotheken
 * **GFX Library for Arduino** (`Arduino_GFX_Library` von Moon On Our Nation)
 * **bb_captouch** (von Larry Bank)
@@ -74,5 +83,5 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 ## Installation & Einrichtung
 1. Repository klonen oder herunterladen.
 2. `w169_obd2_dashboard/w169_obd2_dashboard.ino` in der Arduino IDE öffnen (die Dateien `config.h` und `logo.h` müssen im selben Ordner liegen).
-3. In der `config.h` bei Bedarf `ELM_BT_NAME` und `ELM_BT_PIN` an deinen OBD2-Adapter anpassen und sicherstellen, dass `DEMO_MODE 0` gesetzt ist.
+3. In der `config.h` bei Bedarf `ELM_BT_NAME` und `ELM_BT_PIN` an deinen OBD2-Adapter anpassen und sicherstellen, dass für den Fahrzeugeinsatz `DEMO_MODE 0` gesetzt ist.
 4. Oben genannte Board-Einstellungen wählen und Sketch auf den ESP32 flashen.
