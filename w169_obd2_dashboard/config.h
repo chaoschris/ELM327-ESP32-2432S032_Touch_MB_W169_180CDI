@@ -1,7 +1,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-// --- Test-Modus für den Schreibtisch (1 = ohne Auto/ELM327 starten, 0 = normaler Betrieb) ---
+// --- Test-Modus für den Schreibtisch (1 = sofort Demo-Modus, 0 = erst ELM327 suchen, bei Timeout automatisch Demo) ---
 #define DEMO_MODE 0
 
 // --- Bluetooth Einstellungen ---
@@ -28,6 +28,13 @@
 #define TOUCH_SCL 32
 #define TOUCH_RST 25
 #define TOUCH_INT 21
+
+// --- Onboard RGB-LED Pinout & Helligkeit ---
+#define RGB_LED_R              4
+#define RGB_LED_G              16
+#define RGB_LED_B              17
+#define RGB_LED_BRIGHTNESS     50    // Gesamthelligkeit der RGB-LED in Prozent (0 = aus, 100 = maximal)
+#define RGB_YELLOW_GREEN_RATIO 45    // Grün-Anteil beim Gelbton in % (niedriger = wärmeres Gelb/Orange, höher = grüner)
 
 // --- Ausschließlich beim W169 180 CDI verfügbare OBD2-Sensoren (10 Stück) ---
 enum SensorType {
@@ -66,5 +73,10 @@ const SensorType DEFAULT_TILE_SENSORS[10] = {
 #define WARN_BOOST_HIGH       1.1
 #define WARN_RAIL_HIGH     1450.0
 #define WARN_BATT_MIN        12.2
+
+// --- Drehzahlbereiche für die Onboard-RGB-LED ---
+#define RPM_LED_LOW_MAX    1350.0  // <= 1350: Gelb
+#define RPM_LED_OPT_MAX    2100.0  // 1351 - 2100: Grün
+#define RPM_LED_MID_MAX    3000.0  // 2101 - 3000: Gelb (> 3000: Rot)
 
 #endif
