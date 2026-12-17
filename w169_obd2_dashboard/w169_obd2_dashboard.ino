@@ -170,9 +170,9 @@ void applySensorMetadata(int i) {
     case SENS_COOLANT:     tiles[i].title = "WASSER";  tiles[i].unit = "Grad";  tiles[i].decimals = 0; break;
     case SENS_LOAD:        tiles[i].title = "LAST";    tiles[i].unit = "%";     tiles[i].decimals = 0; break;
     case SENS_BOOST_BAR:   tiles[i].title = "BOOST";   tiles[i].unit = "bar";   tiles[i].decimals = 1; break;
-    case SENS_MAP_KPA:     tiles[i].title = "ANSAUG";  tiles[i].unit = "kPa";   tiles[i].decimals = 0; break;
+    case SENS_MAP_KPA:     tiles[i].title = "ANSAUGDR.";  tiles[i].unit = "kPa";   tiles[i].decimals = 0; break;
     case SENS_INTAKE_TEMP: tiles[i].title = "LUFTTEMP";    tiles[i].unit = "Grad";  tiles[i].decimals = 0; break;
-    case SENS_RAIL_BAR:    tiles[i].title = "RAIL";    tiles[i].unit = "bar";   tiles[i].decimals = 0; break;
+    case SENS_RAIL_BAR:    tiles[i].title = "RAILDR.";    tiles[i].unit = "bar";   tiles[i].decimals = 0; break;
     case SENS_BATTERY:     tiles[i].title = "BATTERIE";   tiles[i].unit = "Volt";  tiles[i].decimals = 1; break;
     case SENS_MAF:         tiles[i].title = "MAF";     tiles[i].unit = "g/s";   tiles[i].decimals = 1; break;
     default: break;
