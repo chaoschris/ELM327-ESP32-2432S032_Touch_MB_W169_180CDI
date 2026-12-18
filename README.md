@@ -43,9 +43,9 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 
 | Drehzahlbereich | LED-Farbe | Bedeutung |
 | :--- | :---: | :--- |
-| `≤ 1350 U/min` | 🟡 **Gelb** | Niedrige Drehzahl |
-| `1351 – 2100 U/min` | 🟢 **Grün** | Optimaler Diesel-Drehzahlbereich |
-| `2101 – 3000 U/min` | 🟡 **Gelb** | Erhöhte Drehzahl |
+| `≤ 1250 U/min` | 🟡 **Gelb** | Niedrige Drehzahl |
+| `1251 – 2300 U/min` | 🟢 **Grün** | Optimaler Diesel-Drehzahlbereich |
+| `2301 – 3000 U/min` | 🟡 **Gelb** | Erhöhte Drehzahl |
 | `> 3000 U/min` | 🔴 **Rot** | Schaltempfehlung |
 
 ---
