@@ -44,7 +44,7 @@ A compact real-time OBD2 dashboard based on the **ESP32-2432S032C** (3.2-inch *C
 | RPM Range | LED Color | Meaning |
 | :--- | :---: | :--- |
 | `≤ 1250 RPM` | 🟡 **Yellow** | Low RPM |
-| `1351 – 2300 RPM` | 🟢 **Green** | Optimal diesel RPM range |
+| `1251 – 2300 RPM` | 🟢 **Green** | Optimal diesel RPM range |
 | `2301 – 3000 RPM` | 🟡 **Yellow** | Elevated RPM |
 | `> 3000 RPM` | 🔴 **Red** | Shift recommendation |
 
