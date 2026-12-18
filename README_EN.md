@@ -26,18 +26,20 @@ A compact real-time OBD2 dashboard based on the **ESP32-2432S032C** (3.2-inch *C
 ### 🖥️ Display & Controls
 * **10 Freely Assignable Sensor Tiles:** Clean **5×2 grid** (`320×240 px` landscape) – tailored precisely to the standard OBD2 values available on the W169 180 CDI.
 * **Smart Swap & Duplicate Protection:** Tapping a tile cycles to the next sensor; if that sensor is already assigned to another tile, both automatically swap positions. Upon startup, the ESP32 also checks flash memory for duplicates.
-* **Uniform Layout:** All readings (1 to 4 digits) are displayed cleanly centered in a uniform font size (`1×2`).
-* **Persistent Storage & Touch Reset:** Your chosen tile layout is saved via ESP32 `Preferences` (NVS). Tapping the screen during the 3-second boot logo (`oelprinz.org` / `logo.h`) restores factory defaults.
+* **Optimized Typography & Readability:** Large, centered sensor readings (`2×3` for up to 4 digits, auto-scaling for 5+ digits) paired with enlarged, crisp unit labels (`1×2` with slightly expanded letter spacing).
+* **Persistent Storage & Touch Reset:** Your chosen tile layout is saved via ESP32 `Preferences` (NVS). Tapping the screen during the 3-second boot logo (`oelprinz.org` / `logo.h`) restores factory defaults (including clearing the saved Bluetooth MAC address).
 
 ### ⚡ Performance & Connectivity
+* **Bluetooth MAC Fast-Connect:** During the initial connection, the ESP32 discovers the ELM327 adapter's MAC address and stores it permanently in flash memory. On every subsequent boot, it connects directly via the saved MAC address without a time-consuming device name scan.
 * **High-Speed Polling:** Dynamic values (RPM, speed, boost pressure, intake pressure, rail pressure) are polled continuously at maximum rate; slow-changing values (coolant, intake air, battery voltage) are updated every 3 seconds.
 * **MAP Caching:** Shared use of the intake manifold pressure PID (`0x0B`) for relative boost (`bar`) and absolute intake pressure (`kPa`) without duplicate CAN bus requests.
 * **Bus & Display Tuning:** ELM327 timing optimization (`ATAT1` / `ATST0A`) combined with a **40 MHz SPI clock** for smooth display updates.
 * **Connection Countdown & Auto-Demo:** Bluetooth connection setup with a live second counter. If no ELM327 adapter or ECU is found, the dashboard automatically switches to demo mode with realistic sample values.
 
-### 🚨 Visual Warnings & Shift-Light LED
+### 🚨 Visual Warnings & Shift-Light LED (with LDR Light Sensor)
 * **Color-Coded Warning Levels:** Automatic highlighting on the display for critical values (RPM, coolant temperature, engine load, boost pressure, rail pressure, battery voltage).
-* **Onboard RGB LED as RPM / Shift-Light Indicator** *(Brightness `RGB_LED_BRIGHTNESS` & yellow ratio `RGB_YELLOW_GREEN_RATIO` adjustable via PWM in `config.h`)*:
+* **Automatic Ambient Brightness Control (LDR):** The onboard light sensor (`GPIO 34`) dynamically adjusts RGB LED brightness using smoothing and gamma correction (`RGB_AUTO_BRIGHTNESS` in `config.h`) – glare-free at night and clearly visible in bright daylight.
+* **Onboard RGB LED as RPM / Shift-Light Indicator** *(Min/max brightness & yellow ratio `RGB_YELLOW_GREEN_RATIO` adjustable via PWM in `config.h`)*:
 
 | RPM Range | LED Color | Meaning |
 | :--- | :---: | :--- |
@@ -56,7 +58,7 @@ The dashboard supports all **10 available W169 readings**:
 | :---: | :--- | :---: | :--- |
 | **1** | Engine RPM | `RPM` | ⚡ High (Real-time) |
 | **2** | Vehicle Speed | `km/h` | ⚡ High (Real-time) |
-| **3** | Coolant Temperature / Water | `°C` | 🕒 Low (every 3 sec) |
+| **3** | Coolant Temperature / Water *(unfiltered ECU reading)* | `°C` | 🕒 Low (every 3 sec) |
 | **4** | Engine Load | `%` | Standard |
 | **5** | Relative Boost Pressure | `bar` | ⚡ High (via MAP cache) |
 | **6** | Absolute Intake Pressure | `kPa` | ⚡ High (via MAP cache) |
@@ -96,7 +98,7 @@ The dashboard supports all **10 available W169 readings**:
 | **Onboard Peripherals** | RGB LED Red | `GPIO 4` | Active-low (PWM) |
 | | RGB LED Green | `GPIO 16` | Active-low (PWM) |
 | | RGB LED Blue | `GPIO 17` | Active-low (PWM) |
-| | LDR (Light Sensor) | `GPIO 34` | Analog input (Input-only) |
+| | LDR (Light Sensor) | `GPIO 34` | Analog input (Input-only, active LED dimming) |
 | | Speaker / Amp | `GPIO 26` | DAC output |
 | | SD Card (`CS`) | `GPIO 5` | VSPI (`MOSI=23, MISO=19, SCK=18`) |
 
@@ -114,7 +116,7 @@ ELM327_-ESP32-2432S032C_Touch/
 ├── README_EN.md
 └── w169_obd2_dashboard/
     ├── w169_obd2_dashboard.ino   # Main sketch & UI logic
-    ├── config.h                  # Bluetooth, LED & demo configuration
+    ├── config.h                  # Bluetooth, LED, LDR & demo configuration
     └── logo.h                    # Boot logo bitmap (oelprinz.org)
 ```
 
@@ -139,7 +141,7 @@ Install the following libraries via the Arduino Library Manager:
 ### 3. Flashing & Configuration
 1. Clone the repository or download it as a ZIP archive.
 2. Open `w169_obd2_dashboard/w169_obd2_dashboard.ino` in the Arduino IDE *(ensure `config.h` and `logo.h` are in the same folder)*.
-3. Adjust `ELM_BT_NAME`, `ELM_BT_PIN`, `RGB_LED_BRIGHTNESS`, and `RGB_YELLOW_GREEN_RATIO` in `config.h` if needed. *(With `DEMO_MODE 0`, the display searches for the adapter first and automatically enters demo mode upon timeout.)*
+3. Adjust `ELM_BT_NAME`, `ELM_BT_PIN`, `RGB_AUTO_BRIGHTNESS`, `RGB_LED_MIN_BRIGHTNESS`, `RGB_LED_MAX_BRIGHTNESS`, and `RGB_YELLOW_GREEN_RATIO` in `config.h` if needed. *(With `DEMO_MODE 0`, the display searches for the adapter first and automatically enters demo mode upon timeout.)*
 4. Select the board settings listed above and flash the sketch to your ESP32.
 
 ---
