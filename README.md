@@ -26,18 +26,20 @@ Ein kompaktes Echtzeit-OBD2-Dashboard auf Basis des **ESP32-2432S032C** (3,2 Zol
 ### 🖥️ Display & Bedienung
 * **10 frei belegbare Sensor-Kacheln:** Übersichtliches **5×2-Raster** (`320×240 px` Querformat) – exakt abgestimmt auf die am W169 180 CDI verfügbaren Standard-OBD2-Messwerte.
 * **Smart-Swap & Duplikatschutz:** Beim Antippen einer Kachel wechselt sie zum nächsten Sensor; liegt dieser bereits auf einer anderen Kachel, tauschen beide automatisch ihre Plätze. Beim Start prüft der ESP32 zudem den Flash-Speicher auf Duplikate.
-* **Einheitliches Layout:** Alle Messwerte (1- bis 4-stellig) werden in einheitlicher Schriftgröße (`1×2`) sauber zentriert dargestellt.
-* **Dauerhafte Speicherung & Touch-Reset:** Die gewählte Belegung bleibt dank ESP32 `Preferences` (NVS) erhalten. Durch Antippen des Bildschirms während des 3-sekündigen Start-Logos (`oelprinz.org` / `logo.h`) werden die Werkseinstellungen wiederhergestellt.
+* **Optimierte Typografie & Lesbarkeit:** Große, zentrierte Messwerte (`2×3` bis 4-stellig, automatische Anpassung ab 5 Stellen) kombiniert mit vergrößerten, gestochen scharfen Einheiten (`1×2` mit leicht erweitertem Zeichenabstand).
+* **Dauerhafte Speicherung & Touch-Reset:** Die gewählte Belegung bleibt dank ESP32 `Preferences` (NVS) erhalten. Durch Antippen des Bildschirms während des 3-sekündigen Start-Logos (`oelprinz.org` / `logo.h`) werden die Werkseinstellungen (inkl. gespeicherter Bluetooth-MAC) wiederhergestellt.
 
 ### ⚡ Performance & Konnektivität
+* **Bluetooth-MAC-Schnellverbindung:** Beim ersten Verbindungsaufbau ermittelt der ESP32 die MAC-Adresse des ELM327-Adapters per Scan und speichert sie dauerhaft im Flash. Ab dem zweiten Start erfolgt die Verbindung ohne zeitraubenden Namensscan direkt über die gespeicherte MAC-Adresse.
 * **High-Speed-Polling:** Dynamische Werte (Drehzahl, Geschwindigkeit, Ladedruck, Ansaugdruck, Raildruck) werden permanent mit maximaler Rate abgefragt; träge Werte (Kühlmittel, Ansaugluft, Batteriespannung) nur alle 3 Sekunden.
 * **MAP-Caching:** Gemeinsame Nutzung des Ansaugdruck-PIDs (`0x0B`) für Ladedruck (`bar`) und Ansaugdruck (`kPa`) ohne doppelte CAN-Abfrage.
 * **Bus- & Display-Tuning:** ELM327-Timing-Optimierung (`ATAT1` / `ATST0A`) kombiniert mit **40 MHz SPI-Takt** für flüssige Display-Updates.
 * **Verbindungs-Countdown & Auto-Demo:** Bluetooth-Verbindungsaufbau mit Live-Sekundenzähler. Wird kein ELM327-Adapter oder Steuergerät gefunden, wechselt das Dashboard automatisch in den Demo-Modus mit realistischen Beispielwerten.
 
-### 🚨 Optische Warnungen & Schaltblitz-LED
+### 🚨 Optische Warnungen & Schaltblitz-LED (mit LDR-Lichtsensor)
 * **Farbliche Warnstufen:** Automatische Hervorhebung auf dem Display bei kritischen Werten (Drehzahl, Kühlmittel, Motorlast, Ladedruck, Raildruck, Batteriespannung).
-* **Onboard-RGB-LED als Drehzahl-/Schaltblitz-Anzeige** *(Helligkeit `RGB_LED_BRIGHTNESS` & Gelb-Mischung `RGB_YELLOW_GREEN_RATIO` per PWM in `config.h` anpassbar)*:
+* **Automatische Helligkeitsregelung (LDR):** Der Onboard-Lichtsensor (`GPIO 34`) passt die Helligkeit der RGB-LED mit sanfter Glättung und Gamma-Kurve automatisch an das Umgebungslicht an (`RGB_AUTO_BRIGHTNESS` in `config.h`) – blendfrei bei Nachtfahrten und gut sichtbar bei Tageslicht.
+* **Onboard-RGB-LED als Drehzahl-/Schaltblitz-Anzeige** *(Min-/Max-Helligkeit & Gelb-Mischung `RGB_YELLOW_GREEN_RATIO` per PWM in `config.h` anpassbar)*:
 
 | Drehzahlbereich | LED-Farbe | Bedeutung |
 | :--- | :---: | :--- |
@@ -56,7 +58,7 @@ Das Dashboard unterstützt alle **10 verfügbaren W169-Messwerte**:
 | :---: | :--- | :---: | :--- |
 | **1** | Motordrehzahl | `U/min` | ⚡ High (Echtzeit) |
 | **2** | Geschwindigkeit | `km/h` | ⚡ High (Echtzeit) |
-| **3** | Kühlmitteltemperatur / Wasser | `°C` | 🕒 Low (alle 3 Sek.) |
+| **3** | Kühlmitteltemperatur / Wasser *(ungefilterter ECU-Wert)* | `°C` | 🕒 Low (alle 3 Sek.) |
 | **4** | Motorlast | `%` | Standard |
 | **5** | Relativer Ladedruck | `bar` | ⚡ High (via MAP-Cache) |
 | **6** | Absoluter Ansaugdruck | `kPa` | ⚡ High (via MAP-Cache) |
@@ -96,7 +98,7 @@ Das Dashboard unterstützt alle **10 verfügbaren W169-Messwerte**:
 | **Onboard-Peripherie** | RGB-LED Rot | `GPIO 4` | Low-aktiv (PWM) |
 | | RGB-LED Grün | `GPIO 16` | Low-aktiv (PWM) |
 | | RGB-LED Blau | `GPIO 17` | Low-aktiv (PWM) |
-| | LDR (Lichtsensor) | `GPIO 34` | Analog-Eingang (Input-only) |
+| | LDR (Lichtsensor) | `GPIO 34` | Analog-Eingang (Input-only, aktive LED-Dimmung) |
 | | Lautsprecher / Amp | `GPIO 26` | DAC-Ausgang |
 | | SD-Karte (`CS`) | `GPIO 5` | VSPI (`MOSI=23, MISO=19, SCK=18`) |
 
@@ -114,7 +116,7 @@ ELM327_-ESP32-2432S032C_Touch/
 ├── README_EN.md
 └── w169_obd2_dashboard/
     ├── w169_obd2_dashboard.ino   # Hauptprogramm & UI-Logik
-    ├── config.h                  # Bluetooth-, LED- & Demo-Konfiguration
+    ├── config.h                  # Bluetooth-, LED-, LDR- & Demo-Konfiguration
     └── logo.h                    # Start-Logo Bitmap (oelprinz.org)
 ```
 
@@ -139,7 +141,7 @@ Installiere folgende Bibliotheken über den Arduino Library Manager:
 ### 3. Flashen & Konfigurieren
 1. Repository klonen oder als ZIP herunterladen.
 2. `w169_obd2_dashboard/w169_obd2_dashboard.ino` in der Arduino IDE öffnen *(die Dateien `config.h` und `logo.h` müssen im selben Ordner liegen)*.
-3. In der `config.h` bei Bedarf `ELM_BT_NAME`, `ELM_BT_PIN` sowie `RGB_LED_BRIGHTNESS` und `RGB_YELLOW_GREEN_RATIO` anpassen. *(Mit `DEMO_MODE 0` sucht das Display zuerst nach dem Adapter und wechselt bei Timeout automatisch in den Demo-Modus.)*
+3. In der `config.h` bei Bedarf `ELM_BT_NAME`, `ELM_BT_PIN` sowie `RGB_AUTO_BRIGHTNESS`, `RGB_LED_MIN_BRIGHTNESS`, `RGB_LED_MAX_BRIGHTNESS` und `RGB_YELLOW_GREEN_RATIO` anpassen. *(Mit `DEMO_MODE 0` sucht das Display zuerst nach dem Adapter und wechselt bei Timeout automatisch in den Demo-Modus.)*
 4. Oben genannte Board-Einstellungen wählen und Sketch auf den ESP32 flashen.
 
 ---
